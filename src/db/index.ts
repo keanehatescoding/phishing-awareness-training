@@ -9,13 +9,20 @@ const globalForDb = globalThis as unknown as { pool?: Pool };
 
 function getPool(): Pool {
   if (!globalForDb.pool) {
-    globalForDb.pool = new Pool({
-        connectionString: process.env.DATABASE_URL,
-        max: 10,
-        // A database that accepts TCP but stalls in startup/auth would otherwise
-        // hold a pool slot forever; repeated health probes can then exhaust it.
-        connectionTimeoutMillis: 5_000,
-      });
+    const pool = new Pool({
+      connectionString: process.env.DATABASE_URL,
+      max: 10,
+      // A database that accepts TCP but stalls in startup/auth would otherwise
+      // hold a pool slot forever; repeated health probes can then exhaust it.
+      connectionTimeoutMillis: 5_000,
+    });
+    // An idle client emits "error" when Postgres restarts or the network drops.
+    // Without a listener Node treats that as an unhandled error and exits, so
+    // log it and let the pool discard the broken client instead.
+    pool.on("error", (err) => {
+      console.error("Unexpected error on idle Postgres client", err);
+    });
+    globalForDb.pool = pool;
   }
   return globalForDb.pool;
 }
