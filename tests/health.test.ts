@@ -76,4 +76,40 @@ describe("GET /api/health", () => {
     expect(response.status).toBe(503);
     expect(client.release).toHaveBeenCalledWith(true);
   });
+
+  it("reports 503 when the pool stalls handing out a connection", async () => {
+    vi.useFakeTimers();
+    connect.mockReturnValue(new Promise(() => {})); // connect never answers
+
+    const pending = GET();
+    await vi.advanceTimersByTimeAsync(5_000);
+    const response = await pending;
+
+    expect(response.status).toBe(503);
+    await expect(response.json()).resolves.toEqual({ ok: false });
+  });
+
+  it("discards a client that arrives after the connect deadline", async () => {
+    vi.useFakeTimers();
+    const client = fakeClient();
+    let resolveConnect!: (client: FakeClient) => void;
+    connect.mockReturnValue(
+      new Promise<FakeClient>((resolve) => {
+        resolveConnect = resolve;
+      }),
+    );
+
+    const pending = GET();
+    await vi.advanceTimersByTimeAsync(5_000);
+    const response = await pending;
+    expect(response.status).toBe(503);
+
+    // The pool eventually hands out the client the probe gave up on; it must
+    // be destroyed rather than leaked as a checked-out slot nobody releases.
+    vi.useRealTimers();
+    resolveConnect(client);
+    await vi.waitFor(() => {
+      expect(client.release).toHaveBeenCalledWith(true);
+    });
+  });
 });
