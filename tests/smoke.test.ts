@@ -13,6 +13,9 @@ describe("database schema", () => {
 
     expect(slugIndex).toBeDefined();
     expect(slugIndex?.config.unique).toBe(true);
-    expect(slugIndex?.config.columns.map((column) => column.name)).toEqual(["slug"]);
+    const columnNames = slugIndex?.config.columns.map((column) =>
+      "name" in column ? column.name : undefined,
+    );
+    expect(columnNames).toEqual(["slug"]);
   });
 });
