@@ -163,16 +163,20 @@ export const sends = pgTable(
 );
 
 /** Short learning modules (video or markdown) shown as a response to clicking. */
-export const lessons = pgTable("lessons", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  slug: text("slug").notNull(),
-  title: text("title").notNull(),
-  // Red-flag themes this lesson covers (e.g. "spoofed_domain", "urgency").
-  tags: text("tags").array().notNull().default(sql`'{}'::text[]`),
-  bodyMd: text("body_md").notNull(),
-  minutes: integer("minutes").notNull().default(5),
-  ...timestamps,
-});
+export const lessons = pgTable(
+  "lessons",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    slug: text("slug").notNull(),
+    title: text("title").notNull(),
+    // Red-flag themes this lesson covers (e.g. "spoofed_domain", "urgency").
+    tags: text("tags").array().notNull().default(sql`'{}'::text[]`),
+    bodyMd: text("body_md").notNull(),
+    minutes: integer("minutes").notNull().default(5),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex("lessons_slug_idx").on(t.slug)],
+);
 
 export const lessonAssignments = pgTable(
   "lesson_assignments",

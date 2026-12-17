@@ -20,11 +20,36 @@ function withDeadline<T>(promise: Promise<T>): Promise<T> {
   });
 }
 
+// pool.connect() is an await like the queries below, so it needs the same
+// deadline: a pool that cannot hand out a client (exhausted, or a database
+// that accepts TCP but stalls) must fail the probe with a 503, not hang it.
+// This does not rely on the pool's connectionTimeoutMillis being configured
+// to the same value, or at all.
+async function connectWithDeadline(): Promise<PoolClient> {
+  let abandoned = false;
+  const connecting = pool.connect();
+  // If the deadline wins, the pool may still hand us a client afterwards.
+  // Nobody would release that checked-out slot, so destroy it on arrival;
+  // a connect that succeeds in time is handed to the caller untouched.
+  connecting.then(
+    (lateClient) => {
+      if (abandoned) lateClient.release(true);
+    },
+    () => {},
+  );
+  try {
+    return await withDeadline(connecting);
+  } catch (err) {
+    abandoned = true;
+    throw err;
+  }
+}
+
 export async function GET() {
   let client: PoolClient | undefined;
   let healthy = false;
   try {
-    client = await pool.connect();
+    client = await connectWithDeadline();
     // connectionTimeoutMillis covers connection setup; the statement timeout
     // covers execution on this checked-out session. SET LOCAL is scoped to the
     // transaction, so it is reset on COMMIT and cannot leak into later requests
