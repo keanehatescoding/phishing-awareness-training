@@ -15,6 +15,9 @@ function withDeadline<T>(promise: Promise<T>): Promise<T> {
   const timeout = new Promise<never>((_, reject) => {
     timer = setTimeout(() => reject(new Error("health probe timed out")), DEADLINE_MS);
   });
+  // Prevent an unhandled rejection if the original promise settles after the
+  // deadline wins the race (e.g. a stalled query later errors on disconnect).
+  void promise.catch(() => {});
   return Promise.race([promise, timeout]).finally(() => {
     if (timer) clearTimeout(timer);
   });

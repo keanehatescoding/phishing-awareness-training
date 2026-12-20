@@ -77,6 +77,31 @@ describe("GET /api/health", () => {
     expect(client.release).toHaveBeenCalledWith(true);
   });
 
+  it("ignores a late query rejection after the deadline", async () => {
+    vi.useFakeTimers();
+    const client = fakeClient();
+    let rejectQuery!: (err: Error) => void;
+    client.query
+      .mockResolvedValueOnce({ rows: [] }) // BEGIN
+      .mockResolvedValueOnce({ rows: [] }) // SET LOCAL
+      .mockReturnValueOnce(
+        new Promise((_, reject) => {
+          rejectQuery = reject;
+        }),
+      ); // select 1 stalls then rejects late
+    connect.mockResolvedValue(client);
+
+    const pending = GET();
+    await vi.advanceTimersByTimeAsync(5_000);
+    const response = await pending;
+
+    expect(response.status).toBe(503);
+    // Late rejection after the probe already timed out must not be unhandled.
+    rejectQuery(new Error("connection terminated"));
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+
   it("reports 503 when the pool stalls handing out a connection", async () => {
     vi.useFakeTimers();
     connect.mockReturnValue(new Promise(() => {})); // connect never answers
