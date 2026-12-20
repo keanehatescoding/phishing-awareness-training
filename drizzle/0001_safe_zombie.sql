@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "lessons_slug_idx" ON "lessons" USING btree ("slug");
