@@ -148,8 +148,10 @@ async function main() {
           difficulty: "medium",
           subject: "M-Pesa: KSh 50,000 received from Safaricom",
           fromName: "M-Pesa",
-          fromAddress: "mpesa@safaricom.co.ke",
-          html: `<html><body><h2>M-Pesa Transaction Notification</h2><p>You have received KSh 50,000 from Safaricom.</p><p>Transaction ID: MPESA-123456789</p><p>Date: {{date}}</p><p>Your new balance: KSh 150,000</p><p><a href="http://mpesa-training.co.ke/verify?token={{trackingToken}}">Click here to verify transaction</a></p><p>This is an automated message. Do not reply.</p></body></html>`,
+          // Reserved domains (RFC 2606) only: demo data must never spoof a real
+          // sender or send tracking tokens to a host someone else can register.
+          fromAddress: "mpesa-alerts@training.example",
+          html: `<html><body><h2>M-Pesa Transaction Notification</h2><p>You have received KSh 50,000 from Safaricom.</p><p>Transaction ID: MPESA-123456789</p><p>Date: {{date}}</p><p>Your new balance: KSh 150,000</p><p><a href="https://training.example/verify?token={{trackingToken}}">Click here to verify transaction</a></p><p>This is an automated message. Do not reply.</p></body></html>`,
           landingHtml: `<html><body><h1>Security Alert</h1><p>This was a simulated phishing test.</p><p>You clicked on a suspicious link. Please review the security training.</p></body></html>`,
           locale: "en-KE",
         })
@@ -209,6 +211,7 @@ async function main() {
       const [send] = await tx
         .insert(schema.sends)
         .values({
+          companyId: company.id,
           campaignId: campaign.id,
           employeeId: employee1.id,
           trackingToken: crypto.randomUUID(),
@@ -231,6 +234,7 @@ async function main() {
       const [send] = await tx
         .insert(schema.sends)
         .values({
+          companyId: company.id,
           campaignId: campaign.id,
           employeeId: employee2.id,
           trackingToken: crypto.randomUUID(),
