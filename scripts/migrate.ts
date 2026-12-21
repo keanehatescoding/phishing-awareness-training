@@ -4,15 +4,23 @@ import { Pool } from "pg";
 import path from "path";
 
 async function main() {
-  const pool = new Pool({ connectionTimeoutMillis: 5_000, connectionString: process.env.DATABASE_URL, max: 1  });
-  const db = drizzle({ client: pool });
+  const pool = new Pool({ connectionTimeoutMillis: 5_000, connectionString: process.env.DATABASE_URL, max: 1 });
 
-  const migrationsFolder = path.resolve(process.cwd(), "./drizzle");
-  console.log("Running migrations from:", migrationsFolder);
-  await migrate(db, { migrationsFolder });
-  console.log("Migrations complete!");
-
-  await pool.end();
+  try {
+    const migrationsFolder = path.resolve(process.cwd(), "./drizzle");
+    console.log("Running migrations from:", migrationsFolder);
+    const client = await pool.connect();
+    try {
+      await migrate(drizzle({ client }), { migrationsFolder });
+      client.release();
+    } catch (err) {
+      client.release(err as Error);
+      throw err;
+    }
+    console.log("Migrations complete!");
+  } finally {
+    await pool.end();
+  }
 }
 
 main().catch((err) => {
