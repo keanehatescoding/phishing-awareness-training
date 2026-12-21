@@ -2,20 +2,31 @@
 
 ## Supported Versions
 
-Use this section to tell people about which versions of your project are
-currently being supported with security updates.
-
-| Version | Supported          |
-| ------- | ------------------ |
-| 5.1.x   | :white_check_mark: |
-| 5.0.x   | :x:                |
-| 4.0.x   | :white_check_mark: |
-| < 4.0   | :x:                |
+This project is pre-1.0 and has no versioned releases. Security fixes are made
+on the `master` branch only, which is what gets deployed. If you run your own
+copy, update to the latest `master`.
 
 ## Reporting a Vulnerability
 
-Use this section to tell people how to report a vulnerability.
+Please do not report security vulnerabilities in public issues, pull requests
+or discussions.
 
-Tell them where to go, how often they can expect to get an update on a
-reported vulnerability, what to expect if the vulnerability is accepted or
-declined, etc.
+Report them privately through GitHub instead:
+[Report a vulnerability](https://github.com/keanehatescoding/phishing-awareness-training/security/advisories/new)
+(or open the repository's **Security** tab and choose **Report a
+vulnerability**).
+
+Include as much of the following as you can:
+
+- what the vulnerability is and what an attacker could do with it
+- the affected file, route or feature, and the commit you tested
+- steps to reproduce it, or a proof of concept
+
+Follow-up happens in the private advisory, including whether the report is
+accepted and when a fix is available.
+
+## Testing Guidelines
+
+Test only against your own local or self-hosted copy. Do not access other
+people's data, disrupt a running deployment, or send simulated phishing
+messages to anyone who has not authorised it.
