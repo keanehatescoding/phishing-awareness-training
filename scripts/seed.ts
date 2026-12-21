@@ -209,6 +209,7 @@ async function main() {
       const [send] = await tx
         .insert(schema.sends)
         .values({
+          companyId: company.id,
           campaignId: campaign.id,
           employeeId: employee1.id,
           trackingToken: crypto.randomUUID(),
@@ -231,6 +232,7 @@ async function main() {
       const [send] = await tx
         .insert(schema.sends)
         .values({
+          companyId: company.id,
           campaignId: campaign.id,
           employeeId: employee2.id,
           trackingToken: crypto.randomUUID(),

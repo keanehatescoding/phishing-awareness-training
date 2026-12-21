@@ -1,6 +1,7 @@
 import { relations, sql } from "drizzle-orm";
 import {
   boolean,
+  foreignKey,
   index,
   integer,
   pgEnum,
@@ -97,7 +98,11 @@ export const employees = pgTable(
     active: boolean("active").notNull().default(true),
     ...timestamps,
   },
-  (t) => [uniqueIndex("employees_company_email_idx").on(t.companyId, sql`lower(${t.email})`)],
+  (t) => [
+    uniqueIndex("employees_company_email_idx").on(t.companyId, sql`lower(${t.email})`),
+    // Target of the tenant-scoped foreign key on sends.
+    uniqueIndex("employees_id_company_idx").on(t.id, t.companyId),
+  ],
 );
 
 /** A phishing template — subject line, HTML body, landing-page copy. Shared across companies. */
@@ -133,20 +138,30 @@ export const campaigns = pgTable(
     closedAt: timestamp("closed_at", { withTimezone: true }),
     ...timestamps,
   },
-  (t) => [index("campaigns_company_idx").on(t.companyId, t.createdAt)],
+  (t) => [
+    index("campaigns_company_idx").on(t.companyId, t.createdAt),
+    // Target of the tenant-scoped foreign key on sends.
+    uniqueIndex("campaigns_id_company_idx").on(t.id, t.companyId),
+  ],
 );
 
-/** One row per employee the campaign went to. */
+/**
+ * One row per employee the campaign went to.
+ *
+ * company_id is denormalised so the database can enforce tenant isolation:
+ * both composite foreign keys below share it, so a send can only pair a
+ * campaign with an employee of the same company. Without this, a bug in any
+ * write path could mail company A's simulation to company B's staff and file
+ * their clicks under company A's reports.
+ */
 export const sends = pgTable(
   "sends",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    campaignId: uuid("campaign_id")
-      .notNull()
-      .references(() => campaigns.id, { onDelete: "cascade" }),
-    employeeId: uuid("employee_id")
-      .notNull()
-      .references(() => employees.id, { onDelete: "cascade" }),
+    // Validated through the composite keys below, which also cover deletes.
+    companyId: uuid("company_id").notNull(),
+    campaignId: uuid("campaign_id").notNull(),
+    employeeId: uuid("employee_id").notNull(),
     // Unguessable per-send token embedded in the fake links.
     trackingToken: text("tracking_token").notNull(),
     outcome: sendOutcomeEnum("outcome").notNull().default("pending"),
@@ -159,6 +174,16 @@ export const sends = pgTable(
   (t) => [
     uniqueIndex("sends_token_idx").on(t.trackingToken),
     uniqueIndex("sends_campaign_employee_idx").on(t.campaignId, t.employeeId),
+    foreignKey({
+      name: "sends_campaign_company_fk",
+      columns: [t.campaignId, t.companyId],
+      foreignColumns: [campaigns.id, campaigns.companyId],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "sends_employee_company_fk",
+      columns: [t.employeeId, t.companyId],
+      foreignColumns: [employees.id, employees.companyId],
+    }).onDelete("cascade"),
   ],
 );
 

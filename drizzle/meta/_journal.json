@@ -15,6 +15,13 @@
       "when": 1797482584525,
       "tag": "0001_safe_zombie",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797856210751,
+      "tag": "0002_sends_tenant_fk",
+      "breakpoints": true
     }
   ]
 }
