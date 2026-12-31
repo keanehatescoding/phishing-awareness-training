@@ -5,6 +5,11 @@ import * as schema from "../src/db/schema";
 
 async function main() {
   const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 1, connectionTimeoutMillis: 5_000 });
+  // An idle client emits "error" when Postgres restarts or the network drops.
+  // Without a listener Node treats that as an unhandled error and exits.
+  pool.on("error", (err) => {
+    console.error("Unexpected error on idle Postgres client", err);
+  });
   const db = drizzle({ client: pool, schema });
 
   try {
