@@ -5,6 +5,11 @@ import path from "path";
 
 async function main() {
   const pool = new Pool({ connectionTimeoutMillis: 5_000, connectionString: process.env.DATABASE_URL, max: 1 });
+  // An idle client emits "error" when Postgres restarts or the network drops.
+  // Without a listener Node treats that as an unhandled error and exits.
+  pool.on("error", (err) => {
+    console.error("Unexpected error on idle Postgres client", err);
+  });
 
   try {
     const migrationsFolder = path.resolve(process.cwd(), "./drizzle");
